@@ -33,6 +33,19 @@ export interface ChangelogEntry {
 // Newest entry first
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2026.12.05',
+    headline: 'UI Polish Pass',
+    date: 'December 5, 2026',
+    features: [
+      {
+        emoji: '🎨',
+        title: 'Refined dashboard typography',
+        description: 'Labels across the dashboard now use sentence case instead of ALL CAPS for a calmer, more readable interface. Font weights and minimum text sizes have been tuned for consistency.',
+        roles: ['admin', 'management'],
+      },
+    ],
+  },
+  {
     version: '2026.11.08',
     headline: 'Priority Stack & Smart Filtering',
     date: 'November 8, 2026',

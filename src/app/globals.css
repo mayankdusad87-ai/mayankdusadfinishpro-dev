@@ -81,4 +81,4 @@ a:focus-visible,
 .build-floor-3 { transform-origin: bottom; animation: build-floor 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.7s both; }
 .build-floor-4 { transform-origin: bottom; animation: build-floor 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.95s both; }
 .build-floor-5 { transform-origin: bottom; animation: build-floor 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 1.2s both; }
-.build-glow { animation: glow-settle 0.8s ease-out 1.6s both, glow-pulse 3s ease-in-out 2.4s infinite; }
+.build-glow { animation: glow-settle 0.8s ease-out 1.6s both, glow-pulse 3s ease-in-out 2.4s 2 both; }

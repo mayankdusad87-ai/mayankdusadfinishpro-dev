@@ -53,15 +53,6 @@ const RING_COLORS: Record<TargetStatus, string> = {
   behind: '#EF4444',
 };
 
-const DOT_COLORS: Record<TargetStatus, string> = {
-  achieved: '#10B981',
-  delayed: '#F59E0B',
-  missed: '#EF4444',
-  on_track: '#22C55E',
-  at_risk: '#F97316',
-  not_started: '#9CA3AF',
-  behind: '#EF4444',
-};
 
 const ROW_STYLES: Record<TargetStatus, { bg: string; border: string }> = {
   achieved: { bg: 'bg-emerald-50/50', border: 'border-l-emerald-500' },
@@ -142,7 +133,7 @@ function ProgressRing({ pct, status, size = 32 }: { pct: number; status: TargetS
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="transition-all duration-700"
+          className="transition-[stroke-dashoffset] duration-700"
         />
       </svg>
       <span className={`absolute ${textClass} font-bold text-gray-900 tabular-nums`}>{pct}%</span>
@@ -252,7 +243,7 @@ export default function TargetAchievement({ projectId, projectName }: Props) {
               <span
                 key={t.id}
                 className="w-2.5 h-2.5 rounded-full ring-1 ring-white/20"
-                style={{ backgroundColor: DOT_COLORS[t.status] }}
+                style={{ backgroundColor: RING_COLORS[t.status] }}
                 title={`${t.stage}: ${TARGET_STATUS_CONFIG[t.status].label}`}
               />
             ))}
@@ -334,7 +325,7 @@ export default function TargetAchievement({ projectId, projectName }: Props) {
         {groups.needsAction.length > 0 && (
           <>
             <div className="px-1.5 pt-2 pb-1">
-              <span className="text-[10px] font-extrabold text-red-600 uppercase tracking-[0.08em]">▼ Needs action</span>
+              <span className="text-[10px] font-bold text-red-600">▼ Needs action</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {groups.needsAction.map(t => <TargetRow key={t.id} target={t} />)}
@@ -344,7 +335,7 @@ export default function TargetAchievement({ projectId, projectName }: Props) {
         {groups.active.length > 0 && (
           <>
             <div className="px-1.5 pt-2 pb-1">
-              <span className="text-[10px] font-extrabold text-emerald-600 uppercase tracking-[0.08em]">● Active</span>
+              <span className="text-[10px] font-bold text-emerald-600">● Active</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {groups.active.map(t => <TargetRow key={t.id} target={t} />)}
@@ -354,7 +345,7 @@ export default function TargetAchievement({ projectId, projectName }: Props) {
         {groups.upcoming.length > 0 && (
           <>
             <div className="px-1.5 pt-2 pb-1">
-              <span className="text-[10px] font-extrabold text-gray-400 uppercase tracking-[0.08em]">○ Upcoming</span>
+              <span className="text-[10px] font-bold text-gray-400">○ Upcoming</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {groups.upcoming.map(t => <TargetRow key={t.id} target={t} />)}
@@ -364,7 +355,7 @@ export default function TargetAchievement({ projectId, projectName }: Props) {
         {showHidden && hidden.length > 0 && (
           <>
             <div className="px-1.5 pt-2 pb-1">
-              <span className="text-[10px] font-extrabold text-gray-300 uppercase tracking-[0.08em]">✓ Completed (older)</span>
+              <span className="text-[10px] font-bold text-gray-300">✓ Completed (older)</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {hidden.map(t => <TargetRow key={t.id} target={t} />)}
@@ -448,7 +439,7 @@ function TargetRow({ target: t }: { target: TargetAchievementResult }) {
           {/* Top line: stage name + badge + timing */}
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[13px] font-bold text-gray-900">{t.stage}</span>
-            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wide ${cfg.bg} ${cfg.text}`}>
+            <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
               {cfg.label}
             </span>

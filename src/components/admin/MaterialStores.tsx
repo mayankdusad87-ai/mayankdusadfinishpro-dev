@@ -122,7 +122,7 @@ function MaterialStores({ stores, onUnmark, showActions = false, compact = false
           {activeStores.map(store => (
             <div
               key={store.id}
-              className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-lg p-3.5"
+              className="bg-amber-50 border border-amber-200 rounded-lg p-3.5"
             >
               {/* Unit + purpose as headline */}
               <div className="text-sm font-bold text-gray-900">
