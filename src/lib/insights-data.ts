@@ -503,7 +503,7 @@ const NO_REASON = 'Reason not captured';
 
 const PREV_ACTIVITY_PENDING = 'Previous Activity Pending';
 
-function computeActiveBlockers(rows: InsightRow[]): ActiveBlockers {
+function computeActiveBlockers(rows: InsightRow[], storeKeys?: Set<string>): ActiveBlockers {
   const today = todayISO();
 
   // Step 1: Filter to currently stuck activities
@@ -511,6 +511,8 @@ function computeActiveBlockers(rows: InsightRow[]): ActiveBlockers {
   const stuck: StuckRow[] = [];
 
   for (const r of rows) {
+    if (storeKeys?.has(`${r.floor}:${r.flat_number}`)) continue;
+
     const base = normalizeToBaseStatus(r.status);
 
     // Rule A + B: not_started + overdue
@@ -645,6 +647,7 @@ export function computeManagement(
   heatmap: HeatmapData,
   stageWeights: Record<string, number> = DEFAULT_STAGE_WEIGHTS,
   paintDaysPerFlat: number = DEFAULT_PAINT_DAYS,
+  storeKeys?: Set<string>,
 ): ManagementData {
   // --- Pipeline from heatmap (reuse existing rollup) ---
   const pipeline: PipelineStage[] = PIPELINE_STAGES.map(stage => {
@@ -1091,7 +1094,7 @@ export function computeManagement(
 
   // --- Pending work matrix ---
   const pendingWork = computePendingWork(rows);
-  const activeBlockers = computeActiveBlockers(rows);
+  const activeBlockers = computeActiveBlockers(rows, storeKeys);
 
   return {
     health,
@@ -1306,10 +1309,11 @@ export function computeInsights(
   heatmap: HeatmapData,
   stageWeights?: Record<string, number>,
   paintDaysPerFlat?: number,
+  storeKeys?: Set<string>,
 ): { management: ManagementData; operations: OperationsData } | null {
   if (rows.length === 0) return null;
   return {
-    management: computeManagement(rows, heatmap, stageWeights, paintDaysPerFlat),
+    management: computeManagement(rows, heatmap, stageWeights, paintDaysPerFlat, storeKeys),
     operations: computeOperations(rows),
   };
 }
