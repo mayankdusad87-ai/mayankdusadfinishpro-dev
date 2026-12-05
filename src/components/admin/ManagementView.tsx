@@ -226,7 +226,7 @@ function FloorCard({ b, handover }: { b: StageFloorBreakdown; handover?: FloorHa
                   {/* Status header */}
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <span className={`w-2 h-2 rounded-full ${group.dot}`} />
-                    <span className="text-xs font-bold text-gray-800 uppercase tracking-wider">{group.label}</span>
+                    <span className="text-xs font-bold text-gray-800">{group.label}</span>
                   </div>
                   {/* Activities under this status */}
                   <div className="space-y-1.5 pl-3.5">
@@ -301,7 +301,7 @@ function DrilldownPanel({ stage, breakdowns, activitySummaries, onClose, handove
       {/* Activity tiles — horizontal scrollable row */}
       {activitySummaries.length > 0 && (
         <div className="mb-4">
-          <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Activities in this stage</p>
+          <p className="text-[11px] font-semibold text-gray-400 mb-2">Activities in this stage</p>
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-gray-300">
             {activitySummaries.map(a => {
               const color = activityTileColor(a.pct);
@@ -468,7 +468,7 @@ function ManagementView({ data, projectName, projectId, stores = [], handovers =
                               ↓{dropOff.drop}
                             </div>
                             {dropOff.drop >= 16 && (
-                              <div className="text-[10px] font-bold text-red-500 uppercase tracking-wider leading-tight">bottleneck</div>
+                              <div className="text-[10px] font-bold text-red-500 leading-tight">Bottleneck</div>
                             )}
                           </div>
                         ) : (
@@ -495,10 +495,10 @@ function ManagementView({ data, projectName, projectId, stores = [], handovers =
                           <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126Z" />
                           </svg>
-                          BOTTLENECK
+                          Bottleneck
                         </span>
                       )}
-                      <div className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2 truncate">{s.stage}</div>
+                      <div className="text-xs font-bold text-gray-500 mb-2 truncate">{s.stage}</div>
                       <div className="text-2xl font-bold text-gray-900 tabular-nums">{s.completedFlats}</div>
                       <div className="text-xs text-gray-500 tabular-nums">/ {s.totalFlats} flats</div>
                       <div className="w-full h-2.5 bg-gray-200 rounded-full mt-3 overflow-hidden">
@@ -551,11 +551,13 @@ function ManagementView({ data, projectName, projectId, stores = [], handovers =
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2.5">
                         {isBottleneck && (
-                          <span className="text-lg">🔶</span>
+                          <svg className="w-5 h-5 text-amber-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                          </svg>
                         )}
                         <span className={`text-sm font-bold ${isBottleneck ? 'text-gray-900' : 'text-gray-800'}`}>{s.stage}</span>
                         {isBottleneck && (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-700 uppercase tracking-wide">Bottleneck</span>
+                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-700">Bottleneck</span>
                         )}
                       </div>
                       <div className="text-sm tabular-nums">
@@ -684,11 +686,11 @@ function ManagementView({ data, projectName, projectId, stores = [], handovers =
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="bg-gray-50 text-left">
-                        <th className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Floor</th>
-                        <th className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Flat</th>
-                        <th className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Activity</th>
-                        <th className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Stage</th>
-                        <th className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Completed</th>
+                        <th className="px-3 py-2 text-xs font-semibold text-gray-500">Floor</th>
+                        <th className="px-3 py-2 text-xs font-semibold text-gray-500">Flat</th>
+                        <th className="px-3 py-2 text-xs font-semibold text-gray-500">Activity</th>
+                        <th className="px-3 py-2 text-xs font-semibold text-gray-500">Stage</th>
+                        <th className="px-3 py-2 text-xs font-semibold text-gray-500">Completed</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -772,7 +774,7 @@ function ManagementView({ data, projectName, projectId, stores = [], handovers =
                               {stageGroup.stage}
                             </span>
                             {isBottleneck && !isExpanded && (
-                              <span className="text-[9px] font-extrabold tracking-wide text-amber-800 bg-amber-200 px-1.5 py-0.5 rounded">BOTTLENECK</span>
+                              <span className="text-[10px] font-bold text-amber-800 bg-amber-200 px-1.5 py-0.5 rounded">Bottleneck</span>
                             )}
                             <div className="ml-auto flex items-center gap-3">
                               <span className={`text-[11px] flex-shrink-0 ${isExpanded ? 'text-gray-400' : 'text-gray-500'}`}>

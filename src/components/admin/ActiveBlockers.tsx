@@ -25,7 +25,7 @@ function BlockerSection({ title, colorClass, groups }: {
 
   return (
     <div className="px-3.5 py-3">
-      <div className={`text-[10px] font-bold uppercase tracking-wider mb-2 ${labelColor}`}>{title}</div>
+      <div className={`text-[10px] font-bold mb-2 ${labelColor}`}>{title}</div>
       <div className="space-y-2">
         {groups.map(group => {
           const isExpanded = expandedReason === group.reason;
@@ -107,7 +107,7 @@ function PipelineQueueSection({ groups }: { groups: BlockerGroup[] }) {
 
   return (
     <div className="px-3.5 py-3">
-      <div className="text-[10px] font-bold uppercase tracking-wider mb-2 text-gray-400">Pipeline Queue</div>
+      <div className="text-[10px] font-bold mb-2 text-gray-400">Pipeline queue</div>
       <button
         onClick={() => setExpanded(!expanded)}
         className="w-full bg-gray-50 border border-gray-200 rounded-lg p-2.5 text-left cursor-pointer transition-colors hover:bg-gray-100"
@@ -209,13 +209,13 @@ function ActiveBlockers({ data, projectName }: Props) {
           )}
           {pipelineFlats > 0 && (
             <div className="flex flex-col items-center bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 min-w-[44px]">
-              <span className="text-sm font-extrabold text-gray-400 leading-tight tabular-nums">{pipelineFlats}</span>
-              <span className="text-[7px] font-bold text-gray-400 uppercase tracking-wide">Queue</span>
+              <span className="text-sm font-bold text-gray-400 leading-tight tabular-nums">{pipelineFlats}</span>
+              <span className="text-[9px] font-bold text-gray-400">Queue</span>
             </div>
           )}
           <div className="flex flex-col items-center bg-red-50 border border-red-200 rounded-lg px-2.5 py-1 min-w-[48px]">
-            <span className="text-lg font-extrabold text-red-500 leading-tight tabular-nums">{actionableCount}</span>
-            <span className="text-[8px] font-bold text-red-500 uppercase tracking-wide">Blocked</span>
+            <span className="text-lg font-bold text-red-500 leading-tight tabular-nums">{actionableCount}</span>
+            <span className="text-[9px] font-bold text-red-500">Blocked</span>
           </div>
         </div>
       </div>
