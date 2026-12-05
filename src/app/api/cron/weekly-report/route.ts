@@ -191,8 +191,9 @@ export async function GET(req: NextRequest) {
       // 3b. Fetch pipeline data (per-stage flat completion + pending floors)
       const pipeline = await fetchPipelineData(project.id);
 
-      // 3c. Fetch current blockers (delay reasons from non-completed activities)
-      const blockers = await fetchBlockers(project.id);
+      // 3c. Fetch current blockers (exclude material store units)
+      const storeKeys = await fetchActiveStoreKeys(project.id);
+      const blockers = await fetchBlockers(project.id, storeKeys);
 
       // 3d. Build email
       const html = weeklyReportEmailHtml(
@@ -276,18 +277,33 @@ async function fetchScopeActivities(
 }
 
 /**
+ * Fetch floor:flat keys of currently active material store units.
+ */
+async function fetchActiveStoreKeys(projectId: string): Promise<Set<string>> {
+  const { data } = await supabaseAdmin
+    .from('unit_stores')
+    .select('floor, flat_number')
+    .eq('project_id', projectId)
+    .is('unmarked_at', null);
+
+  if (!data || data.length === 0) return new Set();
+  return new Set(data.map(r => `${r.floor}:${r.flat_number}`));
+}
+
+/**
  * Fetch top 5 blockers: delay reasons from activities that are NOT completed.
  * Groups by reason, counts activities and distinct floors.
+ * Excludes activities belonging to material store units.
  */
-async function fetchBlockers(projectId: string): Promise<WeeklyBlocker[]> {
+async function fetchBlockers(projectId: string, storeKeys: Set<string>): Promise<WeeklyBlocker[]> {
   const PAGE = 1000;
-  const all: { delay_reason: string; floor: number }[] = [];
+  const all: { delay_reason: string; floor: number; flat_number: number }[] = [];
   let from = 0;
 
   while (true) {
     const { data, error } = await supabaseAdmin
       .from('activities')
-      .select('delay_reason, floor')
+      .select('delay_reason, floor, flat_number')
       .eq('project_id', projectId)
       .not('delay_reason', 'is', null)
       .neq('delay_reason', '')
@@ -295,7 +311,7 @@ async function fetchBlockers(projectId: string): Promise<WeeklyBlocker[]> {
       .range(from, from + PAGE - 1);
 
     if (error || !data || data.length === 0) break;
-    all.push(...(data as { delay_reason: string; floor: number }[]));
+    all.push(...(data as { delay_reason: string; floor: number; flat_number: number }[]));
     if (data.length < PAGE) break;
     from += PAGE;
   }
@@ -304,9 +320,10 @@ async function fetchBlockers(projectId: string): Promise<WeeklyBlocker[]> {
   // not actionable blockers for management
   const DEPENDENCY_REASONS = new Set(['Previous Activity Pending']);
 
-  // Group by reason (only real blockers)
+  // Group by reason (only real blockers, excluding store units)
   const grouped = new Map<string, { count: number; floors: Set<number> }>();
   for (const row of all) {
+    if (storeKeys.has(`${row.floor}:${row.flat_number}`)) continue;
     const reason = row.delay_reason.trim();
     if (!reason || DEPENDENCY_REASONS.has(reason)) continue;
     const entry = grouped.get(reason) || { count: 0, floors: new Set() };

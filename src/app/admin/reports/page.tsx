@@ -138,11 +138,14 @@ export default function InsightsPage() {
       setStageList(dashData.stages || []);
 
       if (rows.length > 0) {
+        const activeStores = stores.filter(s => s.unmarkedAt === null);
+        const storeKeys = new Set(activeStores.map(s => `${s.floor}:${s.flatNumber}`));
         const mgmtData = computeManagement(
           rows,
           heatmap,
           settings.stageWeights ?? undefined,
           settings.paintDaysPerFlat ?? undefined,
+          storeKeys,
         );
         setMgmt(mgmtData);
         // Cache for instant load next time
