@@ -64,26 +64,21 @@ const ROW_STYLES: Record<TargetStatus, { bg: string; border: string }> = {
   behind: { bg: 'bg-red-50/40', border: 'border-l-red-400' },
 };
 
-// ---- Target filtering (hide old completed targets) ----
+// ---- Target filtering (hide completed targets from past months) ----
 function filterTargets(targets: TargetAchievementResult[]): { visible: TargetAchievementResult[]; hidden: TargetAchievementResult[] } {
-  const now = new Date();
-  const thirtyDaysAgo = new Date(now);
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-  const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const currentMonthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 
   const visible: TargetAchievementResult[] = [];
   const hidden: TargetAchievementResult[] = [];
 
   for (const t of targets) {
-    if (t.status !== 'achieved' && t.status !== 'delayed') {
-      visible.push(t);
-      continue;
-    }
-    const td = new Date(t.targetDate);
-    if (td >= currentMonthStart || td >= thirtyDaysAgo) {
-      visible.push(t);
-    } else {
+    const isComplete = t.status === 'achieved' || t.status === 'delayed';
+    const isPastMonth = new Date(t.targetDate) < currentMonthStart;
+
+    if (isComplete && isPastMonth) {
       hidden.push(t);
+    } else {
+      visible.push(t);
     }
   }
   return { visible, hidden };
@@ -312,7 +307,7 @@ export default function TargetAchievement({ projectId, projectName }: Props) {
             onClick={() => setShowHidden(p => !p)}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold text-gray-400 border border-dashed border-gray-300 hover:bg-gray-50 transition-colors"
           >
-            {hidden.length} done (hidden)
+            {hidden.length} past completed
             <svg className={`w-3 h-3 transition-transform ${showHidden ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
             </svg>
@@ -355,7 +350,7 @@ export default function TargetAchievement({ projectId, projectName }: Props) {
         {showHidden && hidden.length > 0 && (
           <>
             <div className="px-1.5 pt-2 pb-1">
-              <span className="text-[10px] font-bold text-gray-300">✓ Completed (older)</span>
+              <span className="text-[10px] font-bold text-gray-300">✓ Past completed</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
               {hidden.map(t => <TargetRow key={t.id} target={t} />)}
