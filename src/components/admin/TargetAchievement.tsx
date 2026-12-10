@@ -408,6 +408,8 @@ function TargetRow({ target: t }: { target: TargetAchievementResult }) {
     return new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
+  const targetMonth = new Date(t.targetDate).toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+
   // Compact timing label
   let timingText = '';
   let timingColor = '';
@@ -443,8 +445,10 @@ function TargetRow({ target: t }: { target: TargetAchievementResult }) {
             )}
           </div>
 
-          {/* Bottom line: floor, flats, activity %, progress bar */}
+          {/* Bottom line: month, floor, flats, activity % */}
           <div className="flex items-center gap-2 mt-1">
+            <span className="text-[11px] font-semibold text-gray-500">{targetMonth}</span>
+            <span className="text-gray-300">·</span>
             <span className="text-[11px] text-gray-400">{floorLabel}</span>
             <span className="text-gray-300">·</span>
             <span className="text-[11px] text-gray-600 tabular-nums">
