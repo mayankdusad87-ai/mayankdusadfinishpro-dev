@@ -216,6 +216,7 @@ export function inactivityEscalationEmailHtml(
 
 export interface WeeklyTargetRow {
   stage: string;
+  stageGate?: string | null;
   floorFrom: number;
   floorTo: number;
   totalFlats: number;
@@ -344,7 +345,7 @@ export function weeklyReportEmailHtml(
       <table style="width: 100%; margin-bottom: 8px;"><tr>
         <td style="background: ${badge.bgCard}; border: 1px solid ${badge.borderColor}; border-radius: 8px; padding: 14px 16px;">
           <table style="width: 100%;"><tr>
-            <td style="font-size: 15px; font-weight: 700; color: #1e293b;">${t.stage}</td>
+            <td style="font-size: 15px; font-weight: 700; color: #1e293b;">${t.stage}${t.stageGate ? ` <span style="font-weight: 400; color: #64748b;">› ${t.stageGate}</span>` : ''}</td>
             <td style="text-align: right;">
               <span style="background: ${badge.bg}; color: ${badge.color}; padding: 3px 10px; border-radius: 10px; font-weight: 700; font-size: 11px; letter-spacing: 0.3px;">${badge.label}</span>
             </td>
@@ -460,7 +461,7 @@ export function weeklyReportEmailHtml(
             <table style="width: 100%; margin-bottom: 8px;"><tr>
               <td style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px 16px;">
                 <table style="width: 100%;"><tr>
-                  <td style="font-size: 15px; font-weight: 700; color: #1e293b;">${t.stage}</td>
+                  <td style="font-size: 15px; font-weight: 700; color: #1e293b;">${t.stage}${t.stageGate ? ` <span style="font-weight: 400; color: #64748b;">› ${t.stageGate}</span>` : ''}</td>
                   <td style="text-align: right;">
                     <span style="background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 10px; font-weight: 700; font-size: 11px; letter-spacing: 0.3px;">${t.status === 'achieved' ? 'ACHIEVED' : 'COMPLETED LATE'}</span>
                   </td>

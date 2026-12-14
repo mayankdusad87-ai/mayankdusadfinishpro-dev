@@ -49,6 +49,7 @@ async function verifyAdmin(req: NextRequest): Promise<{ userId: string } | { err
 const CreateTargetSchema = z.object({
   projectId: z.string().uuid('Invalid project ID'),
   stage: z.string().min(1, 'Stage is required').max(200),
+  stageGate: z.string().max(200).nullable().optional(),
   floorFrom: z.number().int().min(0, 'Floor must be ≥ 0').max(200, 'Floor must be ≤ 200'),
   floorTo: z.number().int().min(0, 'Floor must be ≥ 0').max(200, 'Floor must be ≤ 200'),
   targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
@@ -62,6 +63,7 @@ const UpdateTargetSchema = z.object({
   id: z.string().uuid('Invalid target ID'),
   projectId: z.string().uuid('Invalid project ID').optional(),
   stage: z.string().min(1).max(200).optional(),
+  stageGate: z.string().max(200).nullable().optional(),
   floorFrom: z.number().int().min(0).max(200).optional(),
   floorTo: z.number().int().min(0).max(200).optional(),
   targetDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD').optional(),
@@ -94,7 +96,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
-  const { projectId, stage, floorFrom, floorTo, targetDate, notes } = parsed.data;
+  const { projectId, stage, stageGate, floorFrom, floorTo, targetDate, notes } = parsed.data;
+  const gate = stageGate || null;
 
   // Verify project exists
   const { data: project } = await supabaseAdmin
@@ -107,12 +110,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Project not found' }, { status: 404 });
   }
 
-  // Check for duplicate (same project + stage + floor range + same month)
+  // Check for duplicate (same project + stage + stage_gate + floor range + same month)
   const monthDate = new Date(targetDate);
   const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).toISOString().split('T')[0];
   const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).toISOString().split('T')[0];
 
-  const { count: dupCount } = await supabaseAdmin
+  let dupQuery = supabaseAdmin
     .from('project_milestones')
     .select('id', { count: 'exact', head: true })
     .eq('project_id', projectId)
@@ -121,18 +124,24 @@ export async function POST(req: NextRequest) {
     .eq('floor_to', floorTo)
     .gte('target_date', monthStart)
     .lte('target_date', monthEnd);
+  if (gate) dupQuery = dupQuery.eq('stage_gate', gate);
+  else dupQuery = dupQuery.is('stage_gate', null);
 
+  const { count: dupCount } = await dupQuery;
+
+  const label = gate ? `"${stage} → ${gate}"` : `"${stage}"`;
   if ((dupCount ?? 0) > 0) {
     return NextResponse.json(
-      { error: `A target for "${stage}" (Floor ${floorFrom}–${floorTo}) already exists this month` },
+      { error: `A target for ${label} (Floor ${floorFrom}–${floorTo}) already exists this month` },
       { status: 409 },
     );
   }
 
   // Auto-generate title
+  const stageLabel = gate ? `${stage} → ${gate}` : stage;
   const title = floorFrom === floorTo
-    ? `${stage} — Floor ${floorFrom}`
-    : `${stage} — Floors ${floorFrom}–${floorTo}`;
+    ? `${stageLabel} — Floor ${floorFrom}`
+    : `${stageLabel} — Floors ${floorFrom}–${floorTo}`;
 
   const { data, error } = await supabaseAdmin
     .from('project_milestones')
@@ -140,7 +149,7 @@ export async function POST(req: NextRequest) {
       project_id: projectId,
       title,
       stage,
-      stage_gate: null,
+      stage_gate: gate,
       floor_from: floorFrom,
       floor_to: floorTo,
       target_date: targetDate,
@@ -173,7 +182,25 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
-  const { id, projectId, stage, floorFrom, floorTo, targetDate, notes } = parsed.data;
+  const { id, projectId, stage, stageGate, floorFrom, floorTo, targetDate, notes } = parsed.data;
+
+  // Fetch current values so we can merge and regenerate the title
+  const { data: existing } = await supabaseAdmin
+    .from('project_milestones')
+    .select('stage, stage_gate, floor_from, floor_to, target_date, notes')
+    .eq('id', id)
+    .single();
+
+  if (!existing) {
+    return NextResponse.json({ error: 'Target not found' }, { status: 404 });
+  }
+
+  const finalStage = stage ?? existing.stage;
+  const finalGate = stageGate !== undefined ? (stageGate || null) : (existing.stage_gate || null);
+  const finalFrom = floorFrom ?? existing.floor_from;
+  const finalTo = floorTo ?? existing.floor_to;
+  const finalDate = targetDate ?? existing.target_date;
+  const finalNotes = notes !== undefined ? (notes || null) : existing.notes;
 
   // If stage or floor range changed, check for duplicates (exclude self)
   if (projectId && stage && floorFrom !== undefined && floorTo !== undefined && targetDate) {
@@ -181,7 +208,7 @@ export async function PATCH(req: NextRequest) {
     const monthStart = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).toISOString().split('T')[0];
     const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).toISOString().split('T')[0];
 
-    const { count: dupCount } = await supabaseAdmin
+    let dupQuery = supabaseAdmin
       .from('project_milestones')
       .select('id', { count: 'exact', head: true })
       .eq('project_id', projectId)
@@ -191,39 +218,30 @@ export async function PATCH(req: NextRequest) {
       .gte('target_date', monthStart)
       .lte('target_date', monthEnd)
       .neq('id', id);
+    if (finalGate) dupQuery = dupQuery.eq('stage_gate', finalGate);
+    else dupQuery = dupQuery.is('stage_gate', null);
 
+    const { count: dupCount } = await dupQuery;
+
+    const label = finalGate ? `"${stage} → ${finalGate}"` : `"${stage}"`;
     if ((dupCount ?? 0) > 0) {
       return NextResponse.json(
-        { error: `A target for "${stage}" (Floor ${floorFrom}–${floorTo}) already exists this month` },
+        { error: `A target for ${label} (Floor ${floorFrom}–${floorTo}) already exists this month` },
         { status: 409 },
       );
     }
   }
 
-  // Fetch current values so we can merge and regenerate the title
-  const { data: existing } = await supabaseAdmin
-    .from('project_milestones')
-    .select('stage, floor_from, floor_to, target_date, notes')
-    .eq('id', id)
-    .single();
-
-  if (!existing) {
-    return NextResponse.json({ error: 'Target not found' }, { status: 404 });
-  }
-
-  const finalStage = stage ?? existing.stage;
-  const finalFrom = floorFrom ?? existing.floor_from;
-  const finalTo = floorTo ?? existing.floor_to;
-  const finalDate = targetDate ?? existing.target_date;
-  const finalNotes = notes !== undefined ? (notes || null) : existing.notes;
+  const stageLabel = finalGate ? `${finalStage} → ${finalGate}` : finalStage;
   const finalTitle = finalFrom === finalTo
-    ? `${finalStage} — Floor ${finalFrom}`
-    : `${finalStage} — Floors ${finalFrom}–${finalTo}`;
+    ? `${stageLabel} — Floor ${finalFrom}`
+    : `${stageLabel} — Floors ${finalFrom}–${finalTo}`;
 
   const { error } = await supabaseAdmin
     .from('project_milestones')
     .update({
       stage: finalStage,
+      stage_gate: finalGate,
       floor_from: finalFrom,
       floor_to: finalTo,
       target_date: finalDate,

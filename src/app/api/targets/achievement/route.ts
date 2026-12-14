@@ -65,6 +65,7 @@ export async function GET(req: NextRequest) {
       target.stage,
       target.floor_from,
       target.floor_to,
+      target.stage_gate,
     );
 
     const scopeData = aggregateScopeData(rows);
@@ -89,21 +90,23 @@ async function fetchScopeActivities(
   stage: string,
   floorFrom: number,
   floorTo: number,
+  stageGate?: string | null,
 ): Promise<RawActivityRow[]> {
   const PAGE = 1000;
   const all: RawActivityRow[] = [];
   let from = 0;
 
   while (true) {
-    const { data, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('activities')
       .select('floor, flat_number, status, actual_end, delay_reason, remarks, stage_gate')
       .eq('project_id', projectId)
       .eq('stage', stage)
       .gte('floor', floorFrom)
       .lte('floor', floorTo)
-      .neq('status', 'not_applicable')
-      .range(from, from + PAGE - 1);
+      .neq('status', 'not_applicable');
+    if (stageGate) query = query.eq('stage_gate', stageGate);
+    const { data, error } = await query.range(from, from + PAGE - 1);
 
     if (error) {
       console.error('[achievement] query error:', error.message);

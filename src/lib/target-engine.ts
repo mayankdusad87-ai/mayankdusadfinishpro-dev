@@ -62,6 +62,7 @@ export interface TargetScopeData {
 export interface TargetAchievementResult {
   id: string;
   stage: string;
+  stageGate: string | null;
   floorFrom: number;
   floorTo: number;
   targetDate: string;
@@ -150,6 +151,7 @@ export function computeTargetStatus(
   return {
     id: target.id,
     stage: target.stage,
+    stageGate: target.stage_gate || null,
     floorFrom: target.floor_from,
     floorTo: target.floor_to,
     targetDate: target.target_date,

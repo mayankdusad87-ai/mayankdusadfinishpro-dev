@@ -145,6 +145,7 @@ export async function GET(req: NextRequest) {
             target.stage,
             target.floor_from,
             target.floor_to,
+            target.stage_gate,
           );
           const scopeData = aggregateScopeData(activities);
           const result = computeTargetStatus(target, scopeData, now);
@@ -160,6 +161,7 @@ export async function GET(req: NextRequest) {
             if (completedInWindow) {
               completedThisWeek.push({
                 stage: target.stage,
+                stageGate: target.stage_gate || null,
                 floorFrom: target.floor_from,
                 floorTo: target.floor_to,
                 totalFlats: result.totalFlats,
@@ -176,6 +178,7 @@ export async function GET(req: NextRequest) {
 
           targetRows.push({
             stage: target.stage,
+            stageGate: target.stage_gate || null,
             floorFrom: target.floor_from,
             floorTo: target.floor_to,
             totalFlats: result.totalFlats,
@@ -251,21 +254,23 @@ async function fetchScopeActivities(
   stage: string,
   floorFrom: number,
   floorTo: number,
+  stageGate?: string | null,
 ): Promise<RawActivityRow[]> {
   const PAGE = 1000;
   const all: RawActivityRow[] = [];
   let from = 0;
 
   while (true) {
-    const { data, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('activities')
       .select('floor, flat_number, status, actual_end, delay_reason, stage_gate')
       .eq('project_id', projectId)
       .eq('stage', stage)
       .gte('floor', floorFrom)
       .lte('floor', floorTo)
-      .neq('status', 'not_applicable')
-      .range(from, from + PAGE - 1);
+      .neq('status', 'not_applicable');
+    if (stageGate) query = query.eq('stage_gate', stageGate);
+    const { data, error } = await query.range(from, from + PAGE - 1);
 
     if (error || !data || data.length === 0) break;
     all.push(...(data as RawActivityRow[]));
