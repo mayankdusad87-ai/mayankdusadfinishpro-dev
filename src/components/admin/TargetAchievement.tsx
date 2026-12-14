@@ -433,9 +433,12 @@ function TargetRow({ target: t }: { target: TargetAchievementResult }) {
         <ProgressRing pct={t.progressPct} status={t.status} size={36} />
 
         <div className="flex-1 min-w-0">
-          {/* Top line: stage name + badge + timing */}
+          {/* Top line: stage name + stage gate + badge + timing */}
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[13px] font-bold text-gray-900">{t.stage}</span>
+            {t.stageGate && (
+              <span className="text-[12px] text-gray-500">› {t.stageGate}</span>
+            )}
             <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold ${cfg.bg} ${cfg.text}`}>
               <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
               {cfg.label}

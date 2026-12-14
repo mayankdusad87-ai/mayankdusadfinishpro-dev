@@ -5,9 +5,12 @@ import { useProject } from '@/lib/project-context';
 import { supabase } from '@/lib/supabase';
 import Modal from '@/components/shared/Modal';
 
+const STAGE_LEVEL_STAGES = ['Pre-Tiling', 'Tiling'];
+
 interface TargetRow {
   id: string;
   stage: string;
+  stage_gate: string | null;
   floor_from: number;
   floor_to: number;
   target_date: string;
@@ -24,12 +27,14 @@ export default function TargetSetter() {
   const [targets, setTargets] = useState<TargetRow[]>([]);
   const [stages, setStages] = useState<string[]>([]);
   const [floors, setFloors] = useState<number[]>([]);
+  const [stageGateMap, setStageGateMap] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
 
   // Form
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formStage, setFormStage] = useState('');
+  const [formStageGate, setFormStageGate] = useState('');
   const [formFloorFrom, setFormFloorFrom] = useState<number | ''>('');
   const [formFloorTo, setFormFloorTo] = useState<number | ''>('');
   const [formTargetDate, setFormTargetDate] = useState('');
@@ -38,27 +43,43 @@ export default function TargetSetter() {
   const [formError, setFormError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  const needsGate = formStage !== '' && !STAGE_LEVEL_STAGES.includes(formStage);
+  const gateOptions = formStage ? (stageGateMap[formStage] || []) : [];
+
   const loadData = useCallback(async () => {
     if (!currentProject) {
       setTargets([]);
       setStages([]);
       setFloors([]);
+      setStageGateMap({});
       setLoading(false);
       return;
     }
     setLoading(true);
     try {
-      // Fetch targets + distinct stages & floors in parallel
-      // Using RPC for DISTINCT keeps the transfer to ~30 rows instead of thousands
-      const [targetsRes, stageRes, floorRes] = await Promise.all([
-        supabase.from('project_milestones').select('id, stage, floor_from, floor_to, target_date, notes, title')
+      const [targetsRes, stageRes, floorRes, gateRes] = await Promise.all([
+        supabase.from('project_milestones').select('id, stage, stage_gate, floor_from, floor_to, target_date, notes, title')
           .eq('project_id', currentProject.id).order('target_date', { ascending: true }),
         supabase.rpc('distinct_stages', { p_project_id: currentProject.id }),
         supabase.rpc('distinct_floors', { p_project_id: currentProject.id }),
+        supabase.from('activities').select('stage, stage_gate').eq('project_id', currentProject.id),
       ]);
       setTargets((targetsRes.data || []) as TargetRow[]);
       setStages(((stageRes.data || []) as Array<{ stage: string }>).map(r => r.stage).sort());
       setFloors(((floorRes.data || []) as Array<{ floor: number }>).map(r => r.floor).sort((a, b) => a - b));
+
+      // Build stage → distinct stage_gates map
+      const map: Record<string, Set<string>> = {};
+      for (const r of (gateRes.data || []) as Array<{ stage: string; stage_gate: string | null }>) {
+        if (!r.stage_gate) continue;
+        if (!map[r.stage]) map[r.stage] = new Set();
+        map[r.stage].add(r.stage_gate);
+      }
+      const sorted: Record<string, string[]> = {};
+      for (const [stage, gates] of Object.entries(map)) {
+        sorted[stage] = [...gates].sort();
+      }
+      setStageGateMap(sorted);
     } catch { /* ignore */ }
     setLoading(false);
   }, [currentProject]);
@@ -66,7 +87,7 @@ export default function TargetSetter() {
   useEffect(() => { loadData(); }, [loadData]);
 
   function resetForm() {
-    setFormStage(''); setFormFloorFrom(''); setFormFloorTo('');
+    setFormStage(''); setFormStageGate(''); setFormFloorFrom(''); setFormFloorTo('');
     setFormTargetDate(''); setFormNotes(''); setFormError('');
     setEditingId(null);
   }
@@ -74,6 +95,7 @@ export default function TargetSetter() {
   function openEdit(t: TargetRow) {
     setEditingId(t.id);
     setFormStage(t.stage);
+    setFormStageGate(t.stage_gate || '');
     setFormFloorFrom(t.floor_from);
     setFormFloorTo(t.floor_to);
     setFormTargetDate(t.target_date);
@@ -84,51 +106,38 @@ export default function TargetSetter() {
 
   async function handleSave() {
     setSuccessMsg('');
-    if (editingId) {
-      if (!formStage || formFloorFrom === '' || formFloorTo === '' || !formTargetDate) {
-        setFormError('Stage, floor range, and target date are required'); return;
-      }
-      if (formFloorTo < formFloorFrom) {
-        setFormError('"Floor To" must be ≥ "Floor From"'); return;
-      }
-      setSaving(true); setFormError('');
-      try {
-        const res = await fetch('/api/targets', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: editingId, projectId: currentProject!.id,
-            stage: formStage, floorFrom: formFloorFrom, floorTo: formFloorTo,
-            targetDate: formTargetDate, notes: formNotes,
-          }),
-        });
-        const d = await res.json();
-        if (!res.ok) { setFormError(d.error || 'Failed'); setSaving(false); return; }
-        setSuccessMsg('Target updated');
-      } catch { setFormError('Network error'); setSaving(false); return; }
-    } else {
-      if (!formStage || formFloorFrom === '' || formFloorTo === '' || !formTargetDate) {
-        setFormError('Stage, floor range, and target date are required'); return;
-      }
-      if (formFloorTo < formFloorFrom) {
-        setFormError('"Floor To" must be ≥ "Floor From"'); return;
-      }
-      setSaving(true); setFormError('');
-      try {
-        const res = await fetch('/api/targets', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            projectId: currentProject!.id, stage: formStage,
-            floorFrom: formFloorFrom, floorTo: formFloorTo,
-            targetDate: formTargetDate, notes: formNotes,
-          }),
-        });
-        const d = await res.json();
-        if (!res.ok) { setFormError(d.error || 'Failed'); setSaving(false); return; }
-        setSuccessMsg('Target created');
-      } catch { setFormError('Network error'); setSaving(false); return; }
+    if (!formStage || formFloorFrom === '' || formFloorTo === '' || !formTargetDate) {
+      setFormError('Stage, floor range, and target date are required'); return;
     }
+    if (formFloorTo < formFloorFrom) {
+      setFormError('"Floor To" must be ≥ "Floor From"'); return;
+    }
+    if (needsGate && gateOptions.length > 0 && !formStageGate) {
+      setFormError('Stage gate is required for this stage'); return;
+    }
+
+    const payload = {
+      projectId: currentProject!.id,
+      stage: formStage,
+      stageGate: needsGate && formStageGate ? formStageGate : null,
+      floorFrom: formFloorFrom,
+      floorTo: formFloorTo,
+      targetDate: formTargetDate,
+      notes: formNotes,
+    };
+
+    setSaving(true); setFormError('');
+    try {
+      const res = await fetch('/api/targets', {
+        method: editingId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editingId ? { id: editingId, ...payload } : payload),
+      });
+      const d = await res.json();
+      if (!res.ok) { setFormError(d.error || 'Failed'); setSaving(false); return; }
+      setSuccessMsg(editingId ? 'Target updated' : 'Target created');
+    } catch { setFormError('Network error'); setSaving(false); return; }
+
     setSaving(false); resetForm(); setShowForm(false);
     await loadData();
   }
@@ -208,6 +217,12 @@ export default function TargetSetter() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="text-sm font-semibold text-gray-900">{t.stage}</span>
+                  {t.stage_gate && (
+                    <>
+                      <span className="text-xs text-gray-400">›</span>
+                      <span className="text-sm text-gray-700">{t.stage_gate}</span>
+                    </>
+                  )}
                   <span className="text-xs text-gray-400">·</span>
                   <span className="text-xs text-gray-500">{floorLabel(t.floor_from, t.floor_to)}</span>
                 </div>
@@ -241,15 +256,25 @@ export default function TargetSetter() {
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">Stage</label>
-            <select value={formStage} onChange={e => setFormStage(e.target.value)}
+            <select value={formStage} onChange={e => { setFormStage(e.target.value); setFormStageGate(''); }}
               className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-[#C8922A]/20 focus:border-[#C8922A]">
               <option value="">Select stage</option>
               {stages.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
+          {needsGate && gateOptions.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Stage gate</label>
+              <select value={formStageGate} onChange={e => setFormStageGate(e.target.value)}
+                className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-[#C8922A]/20 focus:border-[#C8922A]">
+                <option value="">Select stage gate</option>
+                {gateOptions.map(g => <option key={g} value={g}>{g}</option>)}
+              </select>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Floor From</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Floor from</label>
               <select value={formFloorFrom} onChange={e => setFormFloorFrom(e.target.value ? Number(e.target.value) : '')}
                 className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-[#C8922A]/20 focus:border-[#C8922A]">
                 <option value="">From</option>
@@ -257,7 +282,7 @@ export default function TargetSetter() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-600 mb-1">Floor To</label>
+              <label className="block text-xs font-medium text-gray-600 mb-1">Floor to</label>
               <select value={formFloorTo} onChange={e => setFormFloorTo(e.target.value ? Number(e.target.value) : '')}
                 className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-[#C8922A]/20 focus:border-[#C8922A]">
                 <option value="">To</option>
@@ -266,7 +291,7 @@ export default function TargetSetter() {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-600 mb-1">Target Date</label>
+            <label className="block text-xs font-medium text-gray-600 mb-1">Target date</label>
             <input type="date" value={formTargetDate} onChange={e => setFormTargetDate(e.target.value)}
               className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm focus:ring-2 focus:ring-[#C8922A]/20 focus:border-[#C8922A]" />
           </div>
