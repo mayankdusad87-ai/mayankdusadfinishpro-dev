@@ -7,6 +7,16 @@ import Modal from '@/components/shared/Modal';
 
 const STAGE_LEVEL_STAGES = ['Pre-Tiling', 'Tiling'];
 
+const ALLOWED_STAGE_GATES: Record<string, string[]> = {
+  'Post First Coat Paint': [
+    'Bedroom Door Shutter',
+    'Modular kitchen',
+    'Electrical Light Fixtures',
+    'Acid Wash',
+    'Sanitary fixing work',
+  ],
+};
+
 interface TargetRow {
   id: string;
   stage: string;
@@ -44,7 +54,10 @@ export default function TargetSetter() {
   const [successMsg, setSuccessMsg] = useState('');
 
   const needsGate = formStage !== '' && !STAGE_LEVEL_STAGES.includes(formStage);
-  const gateOptions = formStage ? (stageGateMap[formStage] || []) : [];
+  const allGates = formStage ? (stageGateMap[formStage] || []) : [];
+  const gateOptions = ALLOWED_STAGE_GATES[formStage]
+    ? allGates.filter(g => ALLOWED_STAGE_GATES[formStage].includes(g))
+    : allGates;
 
   const loadData = useCallback(async () => {
     if (!currentProject) {
